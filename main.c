@@ -14,13 +14,15 @@ typedef enum { PRINT = 0, DEL, SAVE, CHANGE, INSERT, QUIT, STATUS} CMD;
 
 FILE *gfp = NULL;
 
-
+// I dont know why here it is in main fuc.
 const char *msg[] = {
 	"file suecess"
 };
 
 char **buffer = NULL;
 
+
+int get_total_lines(char **buf);	// get total line
 int print(char **buf);  		// file printf
 int del (char **buf);			// delete
 int save (char **buf);			// file save
@@ -30,11 +32,9 @@ int quit(char **buf);			// quit file
 int status(char **buf);			// status of file
 
 FILE * process_cmd_args(int argc, char **argv, char *prompt);	// execute the cammand order add parameter prompt;
-								// .
+							
 char ** read_init_buffer (FILE *);	// read init buffer	
 CMD get_cmd(char prompt);			// get the cmd from the user
-
-
 
 
 // main function 
@@ -71,16 +71,19 @@ int main(int argc, char *argv[]){
 }
 
 
+
+
 int save(char **buf){
+
 	if(gfp == NULL) {
-		printf("file not open\n");
+		printf("file not found\n");
 		return 0;
 	}
 
 	rewind(gfp);
 
 	if(ftruncate(fileno(gfp), 0) != 0) {
-		printf("Eooro");
+		printf("Error");
 		return 0;
 	}
 
@@ -95,29 +98,31 @@ int save(char **buf){
 
 // execute the cammand order
 // return FILE pointer Type
-// using <, > for argc, increase stability.
+// using <, > for argc, increase stability
+// starting with edit, ./edit should be same..
 FILE * process_cmd_args(int argc, char **argv, char *prompt){
 
 	FILE *fp = NULL;
 
-	if(argc < 2) {
+	if(argc < 3) {
 		printf("You inserted wrong command!!\n");
 		return NULL;
 	}
 
+	
 
-	if(strcmp(argv[0], "edit") != 0) {
-
+	// eidt, ./edit should e handled sam
+	if(strcmp(argv[1], "edit") != 0 ) {
 		printf("You inserted wrong command!\n");
 		return NULL;
 	}
 	
 
 	// open the file!!
-	fp = fopen(argv[1], "r+");
+	fp = fopen(argv[2], "r+");
 
 	if(fp == NULL){
-		fp = fopen(argv[1], "w+");
+		fp = fopen(argv[2], "w+");
 		if(fp == NULL) {
 			printf("Failed to open file!!");
 			return NULL;
@@ -125,10 +130,10 @@ FILE * process_cmd_args(int argc, char **argv, char *prompt){
 	}
 
 
-	if(argc > 3 && strcmp(argv[2], "-p") == 0) {
+	if(argc > 4 && strcmp(argv[3], "-p") == 0) {
 
-		if(strlen(argv[3]) == 1){
-			*prompt = argv[3][0];
+		if(strlen(argv[4]) == 1){
+			*prompt = argv[4][0];
 		} else {
 			printf("Invalid pormpt\n");
 	
@@ -137,6 +142,8 @@ FILE * process_cmd_args(int argc, char **argv, char *prompt){
 
        	return fp;
 }
+
+
 
 char **read_init_buffer(FILE *fp){
 
@@ -200,6 +207,8 @@ CMD get_cmd(char prompt){
 	return 0; 
 }
 
+
+// print the text contnts
 int print(char **buf) {
 	 if (buf == NULL) {
         	printf("Buffer is empty.\n");
@@ -211,6 +220,8 @@ int print(char **buf) {
    	 }
     return 0;
 }
+
+///print th status 
 
 int status(char **buf){
 	int count = 0;
@@ -288,30 +299,35 @@ int change(char **b) {
 				    //
         return 0;
     }
-    while (getchar() != '\n'); // Clear input buffer
 
-    int line_count = 0;
-    while (b[line_count] != NULL) {
-        line_count++;
+	    while (getchar() != '\n'); // Clear input buffer
+
+	    int line_count = 0;
+
+	    while (b[line_count] != NULL) {
+	        line_count++;
+	    }
+
+	    if (line_num < 1 || line_num > line_count) {
+	        printf("Invalid line number.\n");
+	        return 0;
+	    }
+
+	    char *new_line = NULL;
+
+	    size_t len = 0;
+
+	    printf("Enter new line content: ");
+
+	    if (getline(&new_line, &len, stdin) == -1) {
+	       	free(new_line);
+	        printf("Error reading input.\n");
+	        return 0;
     }
 
-    if (line_num < 1 || line_num > line_count) {
-        printf("Invalid line number.\n");
-        return 0;
-    }
-
-    char *new_line = NULL;
-    size_t len = 0;
-    printf("Enter new line content: ");
-    if (getline(&new_line, &len, stdin) == -1) {
-        free(new_line);
-        printf("Error reading input.\n");
-        return 0;
-    }
-
-    free(b[line_num - 1]);
-    b[line_num - 1] = strdup(new_line);
-    free(new_line);
+	    free(b[line_num - 1]);
+	    b[line_num - 1] = strdup(new_line);
+	    free(new_line);
 
     printf("Line %d changed successfully.\n", line_num);
     return 0;
@@ -319,62 +335,77 @@ int change(char **b) {
 
 
 
+
+
+
 int insert(char **buf) {
+	 int line_num;
+	 char *line = NULL;
+  	 size_t len = 0;
+    
+    // Replace the call to get_total_lines with a manual count
+	int total_lines = 0;
 
-	int line_num;
+	if (buf != NULL) {
 
-	printf("Enter line number to insert at: ");
+        while (buf[total_lines] != NULL) {
+            total_lines++;
+        }
 
-	if (scanf("%d", &line_num) != 1) {
+	}
+    
+        printf("Enter line number to insert at: ");
 
-        printf("Invalid input.\n");
+        if (scanf("%d", &line_num) != 1) {
+           printf("Invalid input.\n");
+           while (getchar() != '\n');
+           return 0;
+        }
 
-        while (getchar() != '\n'); // Clear input buffer
-				   //
-        return 0;
- }
+       while (getchar() != '\n');
 
+       if (line_num < 1 || line_num > total_lines + 1) {
+           printf("Invalid line number.\n");
+           return 0;
+       }
 
-    while (getchar() != '\n'); // Clear input buffer
+       char *new_line = NULL;
 
-    int line_count = 0;
-    while (buf[line_count] != NULL) {
-        line_count++;
+       size_t new_line_len = 0;
+
+       printf("Enter new line content: ");
+
+       if (getline(&new_line, &new_line_len, stdin) == -1) {
+
+           free(new_line);
+
+           printf("Error reading input.\n");
+
+           return 0;
     }
 
-    if (line_num < 1 || line_num > line_count + 1) {
-        printf("Invalid line number.\n");
-        return 0;
-    }
+       char **new_buffer = (char **)realloc(buf, (total_lines + 2) * sizeof(char*));
 
-    char *new_line = NULL;
-    size_t len = 0;
-    printf("Enter new line content: ");
-    if (getline(&new_line, &len, stdin) == -1) {
-        free(new_line);
-        printf("Error reading input.\n");
-        return 0;
-    }
+       if (new_buffer == NULL) {
 
-    buf = (char **)realloc(buf, (line_count + 2) * sizeof(char*));
-    if (buf == NULL) {
-        printf("Memory allocation failed.\n");
-        free(new_line);
-        return -1; // Indicate a critical error
-    }
+           printf("Memory allocation failed.\n");
 
-    for (int i = line_count; i >= line_num; i--) {
-        buf[i + 1] = buf[i];
-    }
-    buf[line_num - 1] = strdup(new_line);
-    buf[line_count + 1] = NULL;
-    free(new_line);
+           free(new_line);
 
-    printf("Line inserted successfully at line %d.\n", line_num);
-    return 0;
+           return -1;
+       }
+
+    // Update the local buf pointer to point to the new memory block
+       buf = new_buffer;
+
+       for (int i = total_lines; i >= line_num; i--) {
+           buf[i + 1] = buf[i];
+       }
+
+       buf[line_num - 1] = strdup(new_line);
+       buf[total_lines + 1] = NULL;
+       free(new_line);
+
+       printf("Line inserted successfully at line %d.\n", line_num);
+       return 0;
 }
-
-
-
-
-
